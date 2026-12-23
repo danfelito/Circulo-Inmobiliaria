@@ -16,6 +16,11 @@ async function search(properties = [property]) {
   return response.json();
 }
 const contact = { fullName: lead.fullName, email: lead.email, phone: lead.phone, privacyAccepted: true, contactAccepted: true, website: '' };
+describe('revisión de salud', () => {
+  it('no se limita aunque Render la consulte muchas veces', async () => {
+    for (let i = 0; i < 70; i++) expect((await fetch(base + '/api/health')).status).toBe(200);
+  });
+});
 describe('flujo de consulta y contacto explícito', () => {
   it('consulta sin datos personales, sin guardar leads y sin enviar correos', async () => {
     mocks.send.mockClear();

@@ -33,14 +33,16 @@ const allowedClientOrigins = [config.clientOrigin, config.staticClientOrigin].fl
 app.use(cors({ origin: isProduction ? allowedClientOrigins : true, credentials: false }));
 app.use(express.json({ limit: '3mb' }));
 
+// Render consulta /api/health cada pocos segundos. Va antes del límite público para que esas
+// revisiones no gasten el cupo de 60 solicitudes y terminen en 429 (servidor marcado como caído).
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'circulo-inmobiliario', version: 'guided-search-v2', timestamp: new Date().toISOString(), mode: config.supabaseUrl ? 'supabase' : 'memory', model: config.openaiModel });
+});
+
 const publicLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
 const submitLimiter = rateLimit({ windowMs: 30 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
 const adminLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 app.use('/api', publicLimiter);
-
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'circulo-inmobiliario', version: 'guided-search-v2', timestamp: new Date().toISOString(), mode: config.supabaseUrl ? 'supabase' : 'memory', model: config.openaiModel });
-});
 
 app.get('/api/contact-status', async (_req, res, next) => {
   try { const status = await getEmailConfigurationStatus(); res.json({ available: status.configured }); } catch (error) { next(error); }
